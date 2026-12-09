@@ -221,3 +221,43 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# TributaEC: local configuration and sensitive artifacts
+.env.*
+!.env.example
+!.env.test.example
+node_modules/
+.vite/
+coverage/
+logs/
+*.log.*
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+secrets*.json
+storage_state*.json
+storage-state*.json
+sessions/
+.session/
+browser_profile*/
+playwright_profile*/
+user_data_dir/
+playwright/.auth/
+private/
+local-data/
+uploads/
+exports/
+backups/
+*.zip
+*.7z
+*.rar
+*.dump
+*.sql.gz
+*.xml
+*.pdf
+*.xlsx
+*.xls
+*.csv
+# Synthetic fixtures must be reviewed and explicitly allowed by a later PR.
