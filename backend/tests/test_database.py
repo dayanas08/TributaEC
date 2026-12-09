@@ -60,8 +60,8 @@ class DatabaseTests(unittest.TestCase):
             self.assertIs(session.bind, engine)
         self.assertEqual(engine.pool.checkedout(), 0)
 
-    def test_identity_metadata(self):
-        self.assertEqual(set(Base.metadata.tables), {'usuario','contribuyente','acceso','sesion','autorizacion'})
+    def test_core_metadata(self):
+        self.assertEqual(set(Base.metadata.tables), {"usuario", "contribuyente", "acceso", "sesion", "autorizacion", "lote", "documento", "archivo", "item", "impuesto", "documento_relacion", "retencion", "auditoria", "forma_pago_documento", "documento_inconsistencia", "lote_detalle", "documento_revision"})
         self.assertIn("fk", Base.metadata.naming_convention)
 
     def test_transaction_context(self):

@@ -69,7 +69,7 @@ jobs:
           GRANT USAGE ON SCHEMA public TO fixture_app;
           ALTER DEFAULT PRIVILEGES FOR ROLE fixture_migrator IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO fixture_app;
           SQL
-      - name: Apply identity migration to disposable PostgreSQL
+      - name: Apply core migrations to disposable PostgreSQL
         env:
           APP_ENV: test
           DATABASE_URL: postgresql+psycopg://fixture_migrator:fixture_migrator_only_ci@127.0.0.1:5432/tributaec_test
@@ -85,6 +85,7 @@ jobs:
           SESSION_SECRET: synthetic-ci-session-only-not-for-real-use
           RUN_POSTGRES_TESTS: '1'
           RUN_IDENTITY_TESTS: '1'
+          RUN_DOCUMENT_TESTS: '1'
         run: .venv/bin/python -m unittest discover -s tests -v
       - name: Verify downgrade and re-upgrade on disposable database
         env:
@@ -92,6 +93,9 @@ jobs:
           DATABASE_URL: postgresql+psycopg://fixture_migrator:fixture_migrator_only_ci@127.0.0.1:5432/tributaec_test
           SESSION_SECRET: synthetic-ci-session-only-not-for-real-use
         run: |
+          .venv/bin/python -m alembic downgrade 0001_identidad
+          .venv/bin/python -m alembic upgrade head
+          .venv/bin/python -m alembic check
           .venv/bin/python -m alembic downgrade base
           .venv/bin/python -m alembic upgrade head
           .venv/bin/python -m alembic check
