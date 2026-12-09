@@ -1,14 +1,14 @@
-# TR-006 — Modelo relacional PostgreSQL 17
+# TR-006 — Modelo relacional PostgreSQL 17 (revisión 2)
 
-## Alcance y decisión
-Diseño lógico revisable, no migración ejecutada. Se conservan las 15 entidades del Issue #6 y se añaden dos: sesion (ADR-007, revocación) y documento_relacion (referencias entre comprobantes, incluso si el original aún no está importado). Total: 17. No se almacena contraseña SRI ni se emiten comprobantes. No se asume cumplimiento fiscal ni tasas fijas.
+Referencia funcional oficial del proyecto: Sistema WEB SRI.docx, 27-11-2026, capítulo II §§2.03.1–2.03.5. El documento académico no se modifica ni se sube al repositorio. El DDL académico es preliminar; este diseño propone UUID, FK compuestas y separación de estados. No constituye certificación normativa.
 
-Núcleo previsto: usuario, contribuyente, acceso, autorizacion, sesion, lote, documento, archivo, item, impuesto, retencion, documento_relacion, auditoria. Reservadas para fases de clasificación/IA y configuración: categoria, clasificacion, consumo_ia, parametro. La autorización expresa del contribuyente para operaciones externas no sustituye permisos internos. La tabla autorizacion conserva evidencia y alcance, nunca credenciales.
+Se mantienen las 17 entidades de revisión 1 y se agregan 12: forma_pago_documento, documento_inconsistencia, lote_detalle, documento_revision, parametro_fiscal, perfil_fiscal, elegibilidad_fiscal, regla_clasificacion, limite_consumo_ia, programacion_sri, trabajo_procesamiento y solicitud_derecho_titular. Total 29: 17 núcleo (13 previas + 4 nuevas), 12 reservadas (4 previas + 8 nuevas). No todas se implementan en TR-007. Se preservan las 15 entidades originales. Decisión de ampliar sujeta a aprobación Scrum Master; no se ejecuta DDL.
 
-## Entregables
-- [DER lógico](der.md)
-- [Diccionario de datos](diccionario.md)
-- [Restricciones y seguridad](restricciones.md)
-- [Plan de pruebas](verificacion.md)
+- [DER](der.md)
+- [Diccionario](diccionario.md)
+- [Restricciones](restricciones.md)
+- [Verificación](verificacion.md)
+- [Matriz de trazabilidad](../requirements/trazabilidad.md)
+- [Backlog propuesto](../requirements/backlog.md)
 
-TR-007 implementará el núcleo con SQLAlchemy/Alembic, revisará tipos y restricciones con PostgreSQL 17 real y comprobará upgrade/downgrade. Las tablas reservadas no se crean automáticamente en TR-007. Los nombres y reglas son propuestas de diseño; política de retención, matriz funcional de permisos, integración SRI y reglas fiscales se validarán en tareas posteriores. No se modifica frontend, backend ni infraestructura.
+TR-007 implementará núcleo con SQLAlchemy/Alembic y pruebas PostgreSQL 17; integraciones se posponen. Revisar matriz de permisos, período de notas de crédito, eliminación interna, fuentes fiscales y retención antes de implementar flujos. No cambiar UX ni código en esta revisión.

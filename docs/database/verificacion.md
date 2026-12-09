@@ -26,3 +26,24 @@ TR-006 es diseño. No se ha aplicado DDL, creado bases, ejecutado pruebas Postgr
 | Secretos en auditoría y logs | Ausentes |
  
 Las pruebas de clasificación se ejecutarán al implementar tablas reservadas, no se consideran aprobadas por diseño. Las reglas fiscales y validación de documentos de SRI se contrastarán con especificaciones oficiales en la fase de integración; esta tarea no certifica conformidad.
+
+## Casos añadidos por conciliación con el documento académico
+| Caso | Resultado esperado |
+|---|---|
+| Persona natural con cédula de 10 dígitos y sociedad con RUC de 13 | Se admiten; formatos incompatibles se rechazan |
+| Usuario contribuyente intenta escritura | Denegado aunque tenga acceso activo |
+| Sesión inactiva o usuario bloqueado | Acceso denegado; evento seguro |
+| Autorización sin finalidad/base o consentimiento requerido ausente | Rechazo |
+| XML autorizado sustituye manual discrepante | Versión previa, original y discrepancia conservados |
+| Baja de registro manual | Motivo/actor/fecha, no altera estado oficial; no aparece como activo |
+| Nota de crédito sin motivo o sustento | No valida; pendiente y advertencia |
+| Retención sin período fiscal al validar | Rechazo |
+| Factura con varios pagos | Preservar líneas y conciliación cuando datos completos |
+| Dos lotes contienen mismo documento | Una fila documental, dos resultados de lote |
+| OCR ilegible o fila Excel inválida | Resultado persistido sin crear documento falso |
+| Categoría aceptada sin elegibilidad revisada | No contabilizar como elegible |
+| Dos parámetros activos con vigencia solapada | Rechazo |
+| Límite IA excedido o timeout | No perder trabajo; reintento limitado/intervención |
+| Regla de proveedor sin firma de ítem | Rechazo |
+| Solicitud de titular sin evaluación | No suprimir automáticamente |
+| 500 comprobantes sintéticos | Medir duración, cobertura, errores; sin SLA inventado |

@@ -28,6 +28,34 @@ erDiagram
     ACCESO o|--o{ CLASIFICACION : revisa
     CONTRIBUYENTE ||--o{ CONSUMO_IA : registra
     ACCESO o|--o{ CONSUMO_IA : solicita
+    DOCUMENTO ||--o{ FORMA_PAGO_DOCUMENTO : paga
+    DOCUMENTO ||--o{ DOCUMENTO_INCONSISTENCIA : observa
+    DOCUMENTO ||--o{ DOCUMENTO_REVISION : versiona
+    ACCESO ||--o{ DOCUMENTO_REVISION : registra
+    ARCHIVO o|--o{ DOCUMENTO_REVISION : respalda
+    LOTE ||--o{ LOTE_DETALLE : registra
+    DOCUMENTO o|--o{ LOTE_DETALLE : resultado
+    CONTRIBUYENTE ||--o{ PERFIL_FISCAL : define
+    ACCESO ||--o{ PERFIL_FISCAL : revisa
+    ITEM ||--o{ ELEGIBILIDAD_FISCAL : evalua
+    PERFIL_FISCAL ||--o{ ELEGIBILIDAD_FISCAL : contextualiza
+    PARAMETRO_FISCAL o|--o{ ELEGIBILIDAD_FISCAL : referencia
+    ACCESO o|--o{ ELEGIBILIDAD_FISCAL : revisa
+    CONTRIBUYENTE ||--o{ REGLA_CLASIFICACION : define
+    CATEGORIA ||--o{ REGLA_CLASIFICACION : asigna
+    ACCESO ||--o{ REGLA_CLASIFICACION : confirma
+    USUARIO ||--o{ LIMITE_CONSUMO_IA : limita
+    CONTRIBUYENTE ||--o{ PROGRAMACION_SRI : programa
+    ACCESO ||--o{ PROGRAMACION_SRI : autoriza
+    AUTORIZACION ||--o{ PROGRAMACION_SRI : fundamenta
+    CONTRIBUYENTE ||--o{ TRABAJO_PROCESAMIENTO : procesa
+    ACCESO ||--o{ TRABAJO_PROCESAMIENTO : solicita
+    LOTE o|--o{ TRABAJO_PROCESAMIENTO : agrupa
+    DOCUMENTO o|--o{ TRABAJO_PROCESAMIENTO : objetivo
+    CONTRIBUYENTE ||--o{ SOLICITUD_DERECHO_TITULAR : contextualiza
+    USUARIO ||--o{ SOLICITUD_DERECHO_TITULAR : solicita
+    USUARIO o|--o{ SOLICITUD_DERECHO_TITULAR : responde
+    USUARIO o|--o{ PARAMETRO_FISCAL : aprueba
     USUARIO ||--o{ PARAMETRO : actualiza
     USUARIO o|--o{ AUDITORIA : actua
     CONTRIBUYENTE o|--o{ AUDITORIA : contextualiza
@@ -38,7 +66,9 @@ erDiagram
     }
     CONTRIBUYENTE {
         uuid id PK
-        varchar ruc UK
+        varchar identificacion
+        text tipo_identificacion
+        text tipo_contribuyente
         text razon_social
     }
     ACCESO {
