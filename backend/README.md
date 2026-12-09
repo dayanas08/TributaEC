@@ -57,3 +57,6 @@ Cinco modelos según diccionario aprobado; UUID generados por PostgreSQL gen_ran
 
 ## TR-007.3 — Núcleo documental
 Revisión 0002_documentos depende de 0001_identidad. Doce tablas nuevas, total 17 de núcleo; las 12 reservadas no se crean. FK compuestas/triples, NUMERIC, unicidad parcial y NULLS NOT DISTINCT; triggers de tipo y protección de identidad con dependientes. Se exige motivo y actor en baja manual; Excel no se anula hasta aprobar política. El guard impide cambiar simultáneamente estado interno y oficial. No es una garantía de autorización ni de autenticidad SRI. Pendientes: verificación de identidad emisor/receptor y referencias externas, conciliación aritmética completa, criterio de imputación NC, inmutabilidad de archivos y auditoría por permisos, corrección auditada de identidad y RLS (TR-007.4/B02/B03/B04/B11). Los triggers usan esquema public; RLS futuro debe revisar visibilidad, concurrencia y privilegios. No se inventan tasas. No usar create_all ni ejecutar migraciones sobre datos reales. CI usa PostgreSQL 17 efímero; resultados se registran en el PR.
+
+## TR-007.4
+Ver [políticas RLS y aprovisionamiento aislado](../docs/database/rls.md). No usar migrador en runtime. Autenticación funcional queda pendiente.
