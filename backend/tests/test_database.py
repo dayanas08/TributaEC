@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, MagicMock
 from app.core.config import ConfigurationError, load_settings
 from app.core.database import database_url, build_engine, build_session_factory, transaction, require_test_target
 from app.models.base import Base
@@ -23,8 +23,25 @@ class DatabaseTests(unittest.TestCase):
                 database_url(settings("postgresql://fixture:fixture@localhost/tributaec_test?" + query))
 
     def test_encoded_database_rejected(self):
-        with self.assertRaises(ConfigurationError):
-            database_url(settings("postgresql://fixture:fixture@localhost/other%2Ftributaec_test"))
+        for name in ("other%2Ftributaec_test", "other%2ftributaec_test",
+                     "other%5Ctributaec_test", "other%252Ftributaec_test",
+                     "other%00tributaec_test", "other%20tributaec_test",
+                     "other/tributaec_test", "other\\tributaec_test",
+                     "other-tributaec_test", "a" * 59 + "_test"):
+            with self.subTest(name=name), self.assertRaises(ConfigurationError):
+                database_url(settings("postgresql://fixture:fixture@localhost/" + name))
+
+    def test_valid_database_and_encoded_password(self):
+        url = database_url(settings("postgresql://fixture:synthetic%40pass%2Fword@localhost/tributaec_test"))
+        self.assertEqual(url.database, "tributaec_test")
+        self.assertEqual(url.password, "synthetic@pass/word")
+        self.assertNotIn("synthetic", str(url))
+
+    def test_invalid_database_error_redacted(self):
+        with self.assertRaises(ConfigurationError) as exc:
+            database_url(settings("postgresql://fixture:private-marker@localhost/bad%2Ftributaec_test"))
+        self.assertNotIn("private-marker", str(exc.exception))
+        self.assertNotIn("bad%2F", str(exc.exception))
 
     def test_migration_guard_rejects_development(self):
         with self.assertRaises(ConfigurationError):
@@ -49,9 +66,7 @@ class DatabaseTests(unittest.TestCase):
 
     def test_transaction_context(self):
         factory = Mock()
-        manager = factory.begin.return_value = Mock()
         # Explicit mock context manager to avoid opening a DB connection.
-        from unittest.mock import MagicMock
         manager = factory.begin.return_value = MagicMock()
         with transaction(factory) as session:
             self.assertIs(session, manager.__enter__.return_value)
