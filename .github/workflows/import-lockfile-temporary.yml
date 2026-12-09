@@ -1,0 +1,65 @@
+name: Import verified lockfile (temporary)
+on:
+  pull_request:
+    branches: [develop]
+    types: [opened, synchronize]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  import-lock:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/TR-012-lockfile'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Import exact artifact to task branch only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python - <<'PY'
+          import os, json, urllib.request, hashlib, zipfile, io, base64
+          api = os.environ['GITHUB_API_URL'] + '/repos/' + os.environ['GITHUB_REPOSITORY']
+          branch = 'fix/TR-012-lockfile'
+          token = os.environ['GH_TOKEN']
+          def request(path, body=None):
+              req = urllib.request.Request(api + path, data=None if body is None else json.dumps(body).encode(), headers={'Authorization': 'Bearer '+token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json'}, method='GET' if body is None else 'PUT')
+              return urllib.request.urlopen(req, timeout=40).read()
+          head = json.loads(request('/git/ref/heads/'+branch))['object']['sha']
+          assert head == os.environ['EXPECTED_HEAD'], 'Branch changed'
+          # Use GitHub's short-lived artifact redirect; never print the URL or token.
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          from urllib.error import HTTPError
+          req = urllib.request.Request(api+'/actions/artifacts/16328363064/zip', headers={'Authorization':'Bearer '+token})
+          try:
+              with urllib.request.build_opener(NoRedirect()).open(req, timeout=40) as response:
+                  archive = response.read()
+          except HTTPError as e:
+              if e.code not in (301,302,303,307,308): raise
+              with urllib.request.urlopen(e.headers['Location'], timeout=40) as response:
+                  archive = response.read()
+          assert hashlib.sha256(archive).hexdigest() == 'aa54317d8bca9f3face18b21825ab4b0d98ec78756a893c827092a2f4baacd2b', 'Artifact digest mismatch'
+          with zipfile.ZipFile(io.BytesIO(archive)) as z:
+              assert z.namelist() == ['package-lock.json']
+              lock = z.read('package-lock.json')
+          manifest = json.loads(base64.b64decode(json.loads(request('/contents/frontend/package.json?ref='+branch))['content']))
+          parsed = json.loads(lock)
+          root = parsed['packages']['']
+          assert parsed['lockfileVersion'] == 3
+          for key in ('name','version','dependencies','devDependencies'):
+              assert root[key] == manifest[key], 'Manifest mismatch: '+key
+          try:
+              existing = json.loads(request('/contents/frontend/package-lock.json?ref='+branch))
+          except HTTPError as e:
+              if e.code != 404: raise
+          else:
+              assert base64.b64decode(existing['content']) == lock, 'Existing lockfile differs'
+              print('Exact lockfile already present')
+              raise SystemExit(0)
+          assert json.loads(request('/git/ref/heads/'+branch))['object']['sha'] == head
+          result = json.loads(request('/contents/frontend/package-lock.json', {'message':'build(TR-012): versionar lockfile generado por Actions','content':base64.b64encode(lock).decode(),'branch':branch}))
+          print('Imported exact artifact, SHA256:',hashlib.sha256(lock).hexdigest())
+          print('Commit:',result['commit']['sha'])
+          PY
