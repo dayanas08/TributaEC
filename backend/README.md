@@ -1,6 +1,6 @@
 # Backend — TributaEC
 
-Python 3.13 + FastAPI. API local inicial; no conecta PostgreSQL, SRI, OCR ni OpenAI. No hay autenticación implementada.
+Python 3.13 + FastAPI. API local inicial con engine SQLAlchemy y sesiones disponibles; no abre conexión hasta una operación de persistencia. Sin SRI, OCR ni OpenAI. No hay autenticación implementada.
 
 ## Instalación local (PowerShell, desde raíz)
 ```powershell
@@ -18,7 +18,7 @@ Desde backend, copiar la plantilla de la raíz únicamente si no existe .env:
 ```powershell
 if (!(Test-Path ../.env)) { Copy-Item ../.env.example ../.env }
 ```
-Editar el .env local (nunca Git) con APP_ENV=development, una DATABASE_URL PostgreSQL válida y SESSION_SECRET generado aleatoriamente. Para este diagnóstico sin conexión se permite una URL sintética de formato válido, por ejemplo postgresql://fixture:fixture@localhost/tributaec_dev. No usar credenciales reales todavía. Generar una clave local:
+Editar el .env local (nunca Git) con APP_ENV=development, una DATABASE_URL PostgreSQL válida y SESSION_SECRET generado aleatoriamente. Para /health (sin conexión) se permite una URL sintética de formato válido, por ejemplo postgresql://fixture:fixture@localhost/tributaec_dev. Usar solo credenciales de una base local de desarrollo/prueba autorizada; nunca versionarlas. Generar una clave local:
 ```powershell
 .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
@@ -31,7 +31,23 @@ Guardar el resultado solo en el .env privado. Las variables del proceso tienen p
 - http://127.0.0.1:8000/openapi.json : contrato JSON local, sin CDN.
 
 ## Estructura
-app/api: rutas HTTP; app/services: lógica; app/schemas: DTO; app/core: configuración; app/models y app/repositories: reservados para persistencia; tests: unittest y TestClient. Alembic se incorpora en TR-007.
+app/api: rutas HTTP; app/services: lógica; app/schemas: DTO; app/core: configuración; app/models y app/repositories: reservados para persistencia; tests: unittest y TestClient. Alembic y metadata vacía se incorporan en TR-007.1; las entidades y revisiones se añaden en TR-007.2/3.
 
 ## Verificación
 Cuatro pruebas nuevas de salud, OpenAPI, arranque inválido y precedencia de .env aprobadas en copia local con Python 3.13.5 y bibliotecas preinstaladas. No se verificó instalación limpia en venv ni render visual de Swagger. El workflow valida instalación y pruebas; su resultado debe comprobarse antes de cerrar. No se modificó frontend.
+
+## TR-007.1 — Persistencia y prueba aislada
+SQLAlchemy usa psycopg 3 mediante la URL validada de TR-009; se normaliza postgresql:// a postgresql+psycopg://. No se admiten parámetros query que puedan sustituir host/base, ni URLs de otros motores. Codificar caracteres reservados de usuario/contraseña en la URL. El motor es perezoso, no crea tablas ni conecta durante /health. Las transacciones se cierran siempre; los parámetros SQL se ocultan en excepciones de SQLAlchemy, pero no se deben registrar excepciones de driver sin redacción.
+
+Para prueba local en PostgreSQL 17, crear manualmente en pgAdmin una base desechable tributaec_test y un rol LOGIN de prueba sin SUPERUSER, BYPASSRLS, CREATEDB ni CREATEROLE. No usar una base existente con datos. Conceder CONNECT al rol y ninguna otra autorización innecesaria. Usar contraseña local única; no copiar las credenciales sintéticas del CI. En PowerShell (desde backend), configurar variables privadas de proceso:
+```powershell
+$env:APP_ENV = "test"
+$env:DATABASE_URL = "postgresql+psycopg://<rol>:<clave-codificada>@127.0.0.1:5432/tributaec_test"
+$env:SESSION_SECRET = .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
+$env:RUN_POSTGRES_TESTS = "1"
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m alembic heads
+.\.venv\Scripts\python.exe -m alembic current
+Remove-Item Env:RUN_POSTGRES_TESTS
+```
+Reemplazar marcadores antes de ejecutar; limpiar también DATABASE_URL y SESSION_SECRET del proceso al terminar. Alembic rechaza development y destinos sin sufijo _test; el sufijo no demuestra aislamiento real, por lo que se requiere una base desechable y rol separado. No ejecutar upgrade, downgrade ni autogenerate todavía; no hay revisiones ni entidades. TR-007.2/3 añade modelos; TR-007.4 comprueba políticas RLS y migraciones. No usar create_all. La CI usa un contenedor PostgreSQL 17 efímero y credenciales sintéticas de ese servicio, nunca la BD del usuario. La prueba de Windows queda pendiente de ejecución local.
