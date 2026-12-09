@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import Mock, MagicMock
 from app.core.config import ConfigurationError, load_settings
 from app.core.database import database_url, build_engine, build_session_factory, transaction, require_test_target
-from app.models.base import Base
+from app.models import Base
 
 def settings(url="postgresql://fixture:synthetic-password@localhost/tributaec_test", mode="test"):
     return load_settings({"APP_ENV": mode, "DATABASE_URL": url, "SESSION_SECRET": "synthetic-only-" * 4})
@@ -60,8 +60,8 @@ class DatabaseTests(unittest.TestCase):
             self.assertIs(session.bind, engine)
         self.assertEqual(engine.pool.checkedout(), 0)
 
-    def test_empty_metadata(self):
-        self.assertEqual(len(Base.metadata.tables), 0)
+    def test_identity_metadata(self):
+        self.assertEqual(set(Base.metadata.tables), {'usuario','contribuyente','acceso','sesion','autorizacion'})
         self.assertIn("fk", Base.metadata.naming_convention)
 
     def test_transaction_context(self):

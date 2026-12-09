@@ -3,7 +3,7 @@ from alembic import context
 from app.core.environment import read_settings
 from app.core.database import build_engine, require_test_target
 from app.core.config import ConfigurationError
-from app.models.base import Base
+from app.models import Base
 
 target_metadata = Base.metadata
 
