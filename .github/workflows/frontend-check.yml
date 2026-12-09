@@ -15,10 +15,29 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref || github.ref }}
-          persist-credentials: false
+      - name: Checkout SHA-256 repository
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        env:
+          CHECKOUT_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          SOURCE_REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{64}$ ]]
+          git check-ref-format "refs/heads/$SOURCE_REF"
+          git init --object-format=sha256 .
+          test "$(git rev-parse --show-object-format)" = sha256
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          auth="$(printf 'x-access-token:%s' "$CHECKOUT_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" \
+            git fetch --no-tags --depth=1 origin "refs/heads/$SOURCE_REF"
+          unset auth CHECKOUT_TOKEN
+          test "$(git rev-parse FETCH_HEAD)" = "$EXPECTED_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          echo "Verified SHA-256 checkout: $EXPECTED_SHA"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
