@@ -11,6 +11,20 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: fixture_admin
+          POSTGRES_PASSWORD: fixture_admin_only_ci
+          POSTGRES_DB: tributaec_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fixture_admin -d tributaec_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     defaults:
       run:
         working-directory: backend
@@ -44,4 +58,25 @@ jobs:
       - run: python -m venv .venv
       - run: .venv/bin/python -m pip install -r requirements-dev.txt
       - run: .venv/bin/python -m pip check
-      - run: .venv/bin/python -m unittest discover -s tests -v
+      - name: Create restricted disposable test role
+        run: |
+          PGPASSWORD=fixture_admin_only_ci psql -h 127.0.0.1 -U fixture_admin -d tributaec_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE fixture_app LOGIN PASSWORD 'fixture_app_only_ci' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
+          GRANT CONNECT ON DATABASE tributaec_test TO fixture_app;
+          SQL
+      - name: Run unit and PostgreSQL smoke tests
+        env:
+          APP_ENV: test
+          DATABASE_URL: postgresql+psycopg://fixture_app:fixture_app_only_ci@127.0.0.1:5432/tributaec_test
+          SESSION_SECRET: synthetic-ci-session-only-not-for-real-use
+          RUN_POSTGRES_TESTS: '1'
+        run: .venv/bin/python -m unittest discover -s tests -v
+      - name: Validate Alembic environment (no revisions, no migrations)
+        env:
+          APP_ENV: test
+          DATABASE_URL: postgresql+psycopg://fixture_app:fixture_app_only_ci@127.0.0.1:5432/tributaec_test
+          SESSION_SECRET: synthetic-ci-session-only-not-for-real-use
+        run: |
+          .venv/bin/python -m alembic heads
+          .venv/bin/python -m alembic current
+
