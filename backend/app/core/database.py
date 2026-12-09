@@ -1,5 +1,6 @@
 """Lazy PostgreSQL persistence; no connections or DDL at module import."""
 from contextlib import contextmanager
+import re
 from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine, URL, make_url
 from sqlalchemy.orm import Session, sessionmaker
@@ -15,7 +16,9 @@ def database_url(settings: Settings) -> URL:
         # Keep the test-target check effective at the driver boundary.
         if url.query or not all((url.username, url.password, url.host, url.database)):
             raise ValueError
-        if "/" in url.database or "\\" in url.database:
+        # Accept only simple, explicit database identifiers. Reject encoded
+        # separators, percent escapes, whitespace and ambiguous path syntax.
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,62}", url.database):
             raise ValueError
         if settings.app_env == "test" and not url.database.endswith("_test"):
             raise ValueError
