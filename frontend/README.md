@@ -1,8 +1,23 @@
-# Frontend
+# Frontend — TributaEC
 
-Aplicación web prevista en React y TypeScript. La inicialización y Tailwind CSS corresponden a TR-004.
+React + TypeScript, Vite y Tailwind CSS. Requiere Node.js 24 LTS y npm.
 
-- `src/`: código de la aplicación (se creará en TR-004).
-- `tests/`: pruebas del frontend.
+```powershell
+cd frontend
+npm install
+npm run lint
+npm run build
+npm run dev
+```
 
-No incluir credenciales ni datos reales en el cliente. El acceso a la base de datos se realizará mediante la API del backend.
+Abrir http://localhost:5173. La aplicación escucha solo en loopback. Usar npm ci después de generar y versionar el lockfile real mediante npm.
+
+## Prototipo UX: mesa de trabajo
+La interfaz incluye un recorrido de revisión, períodos de ejemplo, datos sintéticos claramente señalados, filtros, búsqueda y detalle en contexto. El indicador de organización se calcula únicamente sobre los registros de ejemplo y no equivale a cumplimiento fiscal. No hay login, persistencia, exportaciones reales, conexión al SRI ni cálculos tributarios oficiales. El interruptor Datos demo permite ver el estado vacío. No introducir secretos en variables VITE_.
+
+## Verificación manual pendiente
+- Cambiar período entre noviembre y diciembre: los indicadores y registros deben variar.
+- Desactivar Datos demo: los contadores deben quedar en cero y aparecer estados vacíos.
+- Abrir bandeja, buscar por código, filtrar por estado y consultar/cerrar el detalle.
+- Verificar navegación entre secciones y comportamiento a 320 px, teclado y preferencia de movimiento reducido.
+- Ejecutar lint y build; revisar workflow Frontend checks.
