@@ -2,7 +2,7 @@ name: Backend checks
 on:
   pull_request:
     branches: [develop]
-    paths: ['backend/**', '.github/workflows/backend-check.yml']
+    paths: ['backend/**', '.github/workflows/backend-check.yml', 'docs/ci-sha256.md']
   workflow_dispatch:
 permissions:
   contents: read
