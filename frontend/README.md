@@ -1,6 +1,6 @@
 # Frontend — TributaEC
 
-React + TypeScript, Vite y Tailwind CSS. Requiere Node.js 24 LTS y npm. Desde la raíz del repositorio:
+React + TypeScript, Vite y Tailwind CSS. Requiere Node.js 24 LTS y npm.
 
 ```powershell
 cd frontend
@@ -10,14 +10,14 @@ npm run build
 npm run dev
 ```
 
-Abrir http://localhost:5173. La aplicación escucha solo en loopback. El prototipo contiene navegación interna y estados vacíos; no hay login, operaciones persistentes, datos reales ni conexión externa. No introducir secretos en variables VITE_.
+Abrir http://localhost:5173. La aplicación escucha solo en loopback. Usar npm ci después de generar y versionar el lockfile real mediante npm.
 
-Después de generar y versionar package-lock.json, utilizar npm ci en instalaciones reproducibles. No fabricar el lockfile; debe ser producido por npm. La compilación valida TypeScript y genera dist/ (ignorado por Git).
+## Prototipo UX: mesa de trabajo
+La interfaz incluye un recorrido de revisión, períodos de ejemplo, datos sintéticos claramente señalados, filtros, búsqueda y detalle en contexto. El indicador de organización se calcula únicamente sobre los registros de ejemplo y no equivale a cumplimiento fiscal. No hay login, persistencia, exportaciones reales, conexión al SRI ni cálculos tributarios oficiales. El interruptor Datos demo permite ver el estado vacío. No introducir secretos en variables VITE_.
 
-## Estructura
-- src/App.tsx: navegación y pantalla inicial.
-- src/components/: componentes reutilizables.
-- src/index.css: tema y Tailwind.
-- tests/: pruebas futuras.
-
-Verificación manual: abrir Inicio, navegar a Contribuyentes, Comprobantes y Reportes, volver al inicio, reducir ancho a 320 px y verificar navegación por teclado. No se requieren credenciales ni backend.
+## Verificación manual pendiente
+- Cambiar período entre noviembre y diciembre: los indicadores y registros deben variar.
+- Desactivar Datos demo: los contadores deben quedar en cero y aparecer estados vacíos.
+- Abrir bandeja, buscar por código, filtrar por estado y consultar/cerrar el detalle.
+- Verificar navegación entre secciones y comportamiento a 320 px, teclado y preferencia de movimiento reducido.
+- Ejecutar lint y build; revisar workflow Frontend checks.
