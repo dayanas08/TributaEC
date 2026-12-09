@@ -7,3 +7,7 @@ Ambos workflows inicializan explícitamente Git con `git init --object-format=sh
 Se conservan las comprobaciones Node 24, npm, ESLint, build y Python 3.13, venv, pip check y unittest. El frontend todavía necesita incorporar el lockfile real (TR-012). No se altera el historial del repositorio ni su algoritmo.
 
 Validación local del mecanismo: Git 2.47.3, dos repositorios temporales SHA-256, fetch y checkout detached exitosos; no equivale a validar autenticación HTTPS o GitHub Actions. Consultar las ejecuciones del PR para verificar los resultados completos.
+
+## Lockfile reproducible — TR-012
+
+Se incorporó el archivo exacto del artefacto 16328363064 de la ejecución 48392144402. SHA-256 del ZIP: aa54317d8bca9f3face18b21825ab4b0d98ec78756a893c827092a2f4baacd2b. SHA-256 del archivo: 729f5cd4547aa24c90e6bfa6021d9cd051e63fb97292fe81c8f72a0b4c82d9f8. Se verificó identidad con package.json y blob Git. El workflow temporal de importación se retira de la rama antes de revisión. El frontend exige npm ci y comprueba que el lockfile no cambie; las modificaciones de esta documentación compartida activan también la comprobación backend. Las pruebas completas deben verificarse en el PR de seguimiento.

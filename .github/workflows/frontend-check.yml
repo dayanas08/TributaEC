@@ -41,15 +41,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Install dependencies
-        run: |
-          if test -f package-lock.json; then npm ci; else npm install; fi
-      - name: Save generated lockfile
-        uses: actions/upload-artifact@v4
-        with:
-          name: frontend-package-lock
-          path: frontend/package-lock.json
-          if-no-files-found: error
-          retention-days: 3
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Verify lockfile unchanged
+        run: git diff --exit-code -- package-lock.json
       - run: npm run lint
       - run: npm run build
