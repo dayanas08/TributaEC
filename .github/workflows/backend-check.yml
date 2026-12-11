@@ -63,20 +63,27 @@ jobs:
           PGPASSWORD=fixture_admin_only_ci psql -h 127.0.0.1 -U fixture_admin -d tributaec_test -v ON_ERROR_STOP=1 <<'SQL'
           CREATE ROLE fixture_app LOGIN PASSWORD 'fixture_app_only_ci' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
           GRANT CONNECT ON DATABASE tributaec_test TO fixture_app;
+          CREATE ROLE tributaec_app NOLOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
+          CREATE ROLE tributaec_identity NOLOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
+          CREATE ROLE fixture_runtime LOGIN PASSWORD 'fixture_runtime_only_ci' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
+          CREATE ROLE fixture_identity LOGIN PASSWORD 'fixture_identity_only_ci' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
+          GRANT tributaec_app TO fixture_runtime;
+          GRANT tributaec_identity TO fixture_identity;
+          GRANT CONNECT ON DATABASE tributaec_test TO fixture_runtime, fixture_identity;
+          REVOKE CREATE ON SCHEMA public FROM PUBLIC;
           CREATE ROLE fixture_migrator LOGIN PASSWORD 'fixture_migrator_only_ci' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
           GRANT CONNECT ON DATABASE tributaec_test TO fixture_migrator;
           GRANT USAGE, CREATE ON SCHEMA public TO fixture_migrator;
           GRANT USAGE ON SCHEMA public TO fixture_app;
           ALTER DEFAULT PRIVILEGES FOR ROLE fixture_migrator IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO fixture_app;
           SQL
-      - name: Apply identity migration to disposable PostgreSQL
+      - name: Apply core migrations to disposable PostgreSQL
         env:
           APP_ENV: test
           DATABASE_URL: postgresql+psycopg://fixture_migrator:fixture_migrator_only_ci@127.0.0.1:5432/tributaec_test
           SESSION_SECRET: synthetic-ci-session-only-not-for-real-use
         run: |
-          .venv/bin/python -m alembic upgrade head
-          .venv/bin/python -m alembic check
+          .venv/bin/python -m alembic upgrade 0002_documentos
           .venv/bin/python -m alembic current
       - name: Run unit and PostgreSQL smoke tests
         env:
@@ -85,13 +92,46 @@ jobs:
           SESSION_SECRET: synthetic-ci-session-only-not-for-real-use
           RUN_POSTGRES_TESTS: '1'
           RUN_IDENTITY_TESTS: '1'
+          RUN_DOCUMENT_TESTS: '1'
         run: .venv/bin/python -m unittest discover -s tests -v
-      - name: Verify downgrade and re-upgrade on disposable database
+      - name: Seed disposable fixtures before RLS
+        env:
+          APP_ENV: test
+          DATABASE_URL: postgresql+psycopg://fixture_migrator:fixture_migrator_only_ci@127.0.0.1:5432/tributaec_test
+          SESSION_SECRET: synthetic-ci-session-only-not-for-real-use
+        run: PYTHONPATH=.:tests .venv/bin/python -m seed_rls
+      - name: Remove legacy fixture privileges
+        run: |
+          PGPASSWORD=fixture_admin_only_ci psql -h 127.0.0.1 -U fixture_admin -d tributaec_test -v ON_ERROR_STOP=1 <<'SQL'
+          REVOKE ALL ON ALL TABLES IN SCHEMA public FROM fixture_app;
+          ALTER DEFAULT PRIVILEGES FOR ROLE fixture_migrator IN SCHEMA public REVOKE ALL ON TABLES FROM fixture_app;
+          REVOKE USAGE ON SCHEMA public FROM fixture_app;
+          SQL
+      - name: Apply RLS and verify metadata
         env:
           APP_ENV: test
           DATABASE_URL: postgresql+psycopg://fixture_migrator:fixture_migrator_only_ci@127.0.0.1:5432/tributaec_test
           SESSION_SECRET: synthetic-ci-session-only-not-for-real-use
         run: |
+          .venv/bin/python -m alembic upgrade head
+          .venv/bin/python -m alembic check
+          .venv/bin/python -m alembic current
+      - name: Negative isolation tests with runtime and identity logins
+        env:
+          APP_ENV: test
+          DATABASE_URL: postgresql+psycopg://fixture_runtime:fixture_runtime_only_ci@127.0.0.1:5432/tributaec_test
+          IDENTITY_TEST_URL: postgresql+psycopg://fixture_identity:fixture_identity_only_ci@127.0.0.1:5432/tributaec_test
+          SESSION_SECRET: synthetic-ci-session-only-not-for-real-use
+          RUN_RLS_TESTS: '1'
+        run: .venv/bin/python -m unittest discover -s tests -p test_rls.py -v
+      - name: Verify complete downgrade and re-upgrade (disposable only)
+        env:
+          APP_ENV: test
+          DATABASE_URL: postgresql+psycopg://fixture_migrator:fixture_migrator_only_ci@127.0.0.1:5432/tributaec_test
+          SESSION_SECRET: synthetic-ci-session-only-not-for-real-use
+        run: |
+          .venv/bin/python -m alembic downgrade 0002_documentos
+          .venv/bin/python -m alembic upgrade head
           .venv/bin/python -m alembic downgrade base
           .venv/bin/python -m alembic upgrade head
           .venv/bin/python -m alembic check
