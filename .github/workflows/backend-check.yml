@@ -123,7 +123,18 @@ jobs:
           IDENTITY_TEST_URL: postgresql+psycopg://fixture_identity:fixture_identity_only_ci@127.0.0.1:5432/tributaec_test
           SESSION_SECRET: synthetic-ci-session-only-not-for-real-use
           RUN_RLS_TESTS: '1'
-        run: .venv/bin/python -m unittest discover -s tests -p test_rls.py -v
+        run: |
+          .venv/bin/python -m unittest discover -s tests -p test_rls.py -v
+          # Repeat against the same fixtures in reverse order to expose leakage.
+          PYTHONPATH=.:tests .venv/bin/python - <<'PY'
+          import sys
+          import unittest
+          from test_rls import ScopeTests
+          names = unittest.defaultTestLoader.getTestCaseNames(ScopeTests)
+          suite = unittest.TestSuite(ScopeTests(name) for name in reversed(names))
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          sys.exit(0 if result.wasSuccessful() and not result.skipped and result.testsRun == len(names) else 1)
+          PY
       - name: Verify complete downgrade and re-upgrade (disposable only)
         env:
           APP_ENV: test
