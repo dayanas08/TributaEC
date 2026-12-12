@@ -67,7 +67,18 @@ class ScopeTests(unittest.TestCase):
             self.assertEqual(s.scalar(text("SELECT count(*) FROM acceso")),1)
             self.assertEqual(s.scalar(text("SELECT count(*) FROM documento WHERE contribuyente_id=:b"),{"b":self.b}),0)
             self.assertEqual(s.execute(text("UPDATE documento SET total=0 WHERE contribuyente_id=:b"),{"b":self.b}).rowcount,0)
-            self.denied(s,"UPDATE documento SET contribuyente_id=:b,acceso_id=:ab",{"b":self.b,"ab":self.ab})
+            # The seeded document has an item: the BEFORE UPDATE integrity
+            # trigger must reject its identity change before RLS WITH CHECK.
+            self.denied(s,"UPDATE documento SET contribuyente_id=:b,acceso_id=:ab",{"b":self.b,"ab":self.ab},code="23514")
+            # Exercise WITH CHECK independently on a new row without children.
+            # Roll back the savepoint even on success; no fixture is persisted.
+            savepoint = s.begin_nested()
+            try:
+                pk = s.scalar(Documento.__table__.insert().values(**document(self.a,self.aa)).returning(Documento.id))
+                self.denied(s,"UPDATE documento SET contribuyente_id=:b,acceso_id=:ab WHERE id=:id",{"b":self.b,"ab":self.ab,"id":pk})
+            finally:
+                savepoint.rollback()
+            self.assertEqual(s.scalar(text("SELECT count(*) FROM documento")),1)
             with self.assertRaises(DBAPIError) as err:
                 with s.begin_nested():
                     s.execute(Documento.__table__.insert().values(**document(self.b,self.ab)))
@@ -79,12 +90,24 @@ class ScopeTests(unittest.TestCase):
             self.assertEqual(s.scalar(text("SELECT contribuyente_id FROM documento")),self.b)
 
     def test_audit_append_only(self):
+        request = uuid4()
         with contributor_transaction(self.factory,self.a) as s:
-            s.execute(text("INSERT INTO auditoria(contribuyente_id,accion,resultado,request_id) VALUES (:a,'fixture','exito',:r)"),{"a":self.a,"r":uuid4()})
-            self.denied(s,"UPDATE auditoria SET accion='changed'")
-            self.denied(s,"DELETE FROM auditoria")
-            self.denied(s,"INSERT INTO auditoria(accion,resultado,request_id) VALUES ('global','error',:r)",{"r":uuid4()})
-            self.denied(s,"INSERT INTO auditoria(contribuyente_id,accion,resultado,request_id) VALUES (:b,'cross','error',:r)",{"b":self.b,"r":uuid4()})
+            self.assertEqual(s.scalar(text("SELECT count(*) FROM auditoria")),1)
+            savepoint = s.begin_nested()
+            try:
+                s.execute(text("INSERT INTO auditoria(contribuyente_id,accion,resultado,request_id) VALUES (:a,'fixture','exito',:r)"),{"a":self.a,"r":request})
+                self.assertEqual(s.scalar(text("SELECT count(*) FROM auditoria WHERE request_id=:r"),{"r":request}),1)
+                self.denied(s,"UPDATE auditoria SET accion='changed'")
+                self.denied(s,"DELETE FROM auditoria")
+                self.denied(s,"INSERT INTO auditoria(accion,resultado,request_id) VALUES ('global','error',:r)",{"r":uuid4()})
+                self.denied(s,"INSERT INTO auditoria(contribuyente_id,accion,resultado,request_id) VALUES (:b,'cross','error',:r)",{"b":self.b,"r":uuid4()})
+            finally:
+                savepoint.rollback()
+            self.assertEqual(s.scalar(text("SELECT count(*) FROM auditoria")),1)
+        # Verify persisted state in a new transaction after the outer commit.
+        with contributor_transaction(self.factory,self.a) as s:
+            self.assertEqual(s.scalar(text("SELECT count(*) FROM auditoria WHERE request_id=:r"),{"r":request}),0)
+            self.assertEqual(s.scalar(text("SELECT count(*) FROM auditoria")),1)
 
     def test_pool_cleanup_commit_and_rollback(self):
         with contributor_transaction(self.factory,self.a) as s:
