@@ -29,3 +29,6 @@ La raíz muestra WF-00, login exclusivamente visual. Los campos son de solo lect
 Tokens y controles reutilizables en src/aurora, conforme a Figma WF-00 (6:2, 6:27, 6:304, 6:329). Adaptación: bordes de controles más contrastados, objetivos táctiles y aviso explícito de demostración. Inter se solicita como fuente local con fallback de sistema; distribución de fuente Inter pendiente de aprobación y verificación de licencia. No se añadieron dependencias ni recursos externos.
 
 Validación pendiente en navegador: 1440x900, 390x844 y 320 px, ambos temas, sistema, teclado, zoom, mostrar/ocultar ejemplo, mensajes de acción y navegación a demo. No afirmar equivalencia visual exacta ni WCAG sin medición. Login real corresponde a #28. No se modifican las pantallas existentes de mesa de trabajo.
+
+### Revisión V2 autorizada
+Se recupera el símbolo de capas y wordmark bicolor (menta sobre oscuro, verde de contraste sobre claro); panel institucional 42/58 con fondo noche y alcance previsto, sin importe decorativo. Campos de un solo borde, foco visible y región de aviso de altura mínima reservada; puede crecer si el texto se amplía. Tema claro/oscuro/sistema permanece local. Los valores siguen siendo de solo lectura y ninguna acción autentica. No se añaden dependencias. Verificación visual y CI del nuevo commit pendientes.
