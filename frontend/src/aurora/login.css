@@ -1,0 +1,63 @@
+.aurora-login {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.024fr);
+  gap: 32px;
+  padding: 32px;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.aurora-brand {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 42px 40px 32px;
+  border-radius: 24px;
+  background: linear-gradient(101.23deg, var(--aurora-navy), var(--aurora-indigo));
+  color: var(--aurora-on-primary);
+}
+.aurora-brand-wordmark, .aurora-display { font-size: 40px; line-height: 1.2; font-weight: 700; }
+.aurora-brand-message { margin-top: clamp(48px, 12vh, 106px); }
+.aurora-tagline { font-size: 20px; line-height: 28px; font-weight: 600; margin-top: 24px; max-width: 540px; }
+.aurora-glass {
+  display: flex; flex-direction: column; gap: 16px;
+  max-width: 550px; min-height: 216px; margin-top: clamp(40px, 9vh, 80px); padding: 22px;
+  border-radius: 20px; border: 1px solid #ffffff40; background: #ffffff1f;
+  backdrop-filter: blur(8px);
+}
+.aurora-glass p, .aurora-brand-footer { color: var(--aurora-mint); font-size: 12px; line-height: 18px; }
+.aurora-glass strong { font-size: clamp(28px, 3vw, 40px); line-height: 48px; font-variant-numeric: tabular-nums; }
+.aurora-glass small { margin-top: auto; font-size: 14px; line-height: 20px; }
+.aurora-brand-footer { margin-top: auto; padding-top: 64px; }
+.aurora-login-pane { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 58px 20px 0; }
+.aurora-login-content, .aurora-login-footer { width: 100%; max-width: 440px; }
+.aurora-wordmark { color: var(--aurora-accent); font-size: 20px; font-weight: 600; line-height: 28px; }
+.aurora-login-heading { margin-top: 62px; margin-bottom: 28px; }
+.aurora-login-heading h1 { font-size: 32px; line-height: 40px; font-weight: 600; }
+.aurora-login-heading p { margin-top: 12px; color: var(--aurora-muted); font-size: 16px; line-height: 24px; }
+.aurora-login-fields { display: flex; flex-direction: column; gap: 18px; }
+.aurora-field { display: flex; flex-direction: column; gap: 4px; min-height: 82px; padding: 12px; border: 1px solid var(--aurora-control-border); border-radius: var(--aurora-radius); background: var(--aurora-surface); }
+.aurora-field span { font-size: 14px; font-weight: 500; line-height: 20px; }
+.aurora-field input { padding: 0; border: 0; border-radius: 2px; background: transparent; color: var(--aurora-muted); font-size: 16px; line-height: 24px; width: 100%; min-width: 0; }
+.aurora-field[data-invalid="true"] { border-color: var(--aurora-danger); }
+.aurora-field-error { color: var(--aurora-danger); font-size: 14px; padding: 4px 0; }
+.aurora-button { min-height: 48px; padding: 12px; border-radius: var(--aurora-radius); font-size: 14px; line-height: 20px; font-weight: 500; transition: background var(--aurora-duration); }
+.aurora-button--primary { background: var(--aurora-primary); color: var(--aurora-on-primary); }
+.aurora-button--primary:hover:not(:disabled) { background: #4849B0; }
+.aurora-button--secondary { background: var(--aurora-surface); color: var(--aurora-ink); border: 1px solid var(--aurora-control-border); }
+.aurora-button--link { align-self: flex-start; min-height: 44px; padding: 0; color: var(--aurora-accent); background: transparent; text-align: left; }
+.aurora-button--link:hover:not(:disabled) { text-decoration: underline; }
+.aurora-button:disabled { cursor: not-allowed; opacity: .65; }
+.aurora-login-fields .aurora-button--link { margin-top: -12px; margin-bottom: -12px; }
+.aurora-register { margin-top: 10px; }
+.aurora-theme { display: flex; align-items: center; gap: 12px; margin-top: 8px; color: var(--aurora-muted); font-size: 12px; line-height: 18px; }
+.aurora-theme select { min-height: 44px; min-width: 100px; background: var(--aurora-surface); color: var(--aurora-ink); border-color: var(--aurora-control-border); }
+.aurora-notice { margin-top: 12px; padding: 12px; background: var(--aurora-selected); color: var(--aurora-ink); border-radius: var(--aurora-radius); font-size: 14px; line-height: 20px; }
+.aurora-login-footer { margin-top: auto; padding: 40px 0 0; color: var(--aurora-muted); font-size: 12px; line-height: 18px; }
+.aurora-login-footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--aurora-accent); text-decoration: underline; }
+@media (max-width: 900px) {
+  .aurora-login { grid-template-columns: minmax(0, 1fr); padding: 32px 20px 20px; }
+  .aurora-brand { display: none; }
+  .aurora-login-pane { padding: 0; }
+  .aurora-login-content, .aurora-login-footer { max-width: 440px; }
+  .aurora-login-heading { margin-top: 68px; }
+}
